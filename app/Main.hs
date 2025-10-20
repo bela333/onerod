@@ -5,6 +5,7 @@ import Data.Functor
 import Graphable
 import Graphics.Gloss.Interface.IO.Interact
 import Linear
+import Piecewise
 
 data World = World {mouse :: (Float, Float), dragging :: Bool, offset :: (Float, Float), prevMouse :: (Float, Float), state :: State, worldDistance :: Float}
 
@@ -44,10 +45,13 @@ fn1 =
                        in let p4 = Linear 0 0
                            in ((p1, 3 :: Float, p2), 3 + halfWidth, (p3, 3 + 2 * halfWidth, p4))
 
+fn2 :: Piecewise
+fn2 = rasterizeFunction (^ 2) 0.1 (-100) 100
+
 renderApplication :: World -> IO Picture
 renderApplication w = do
   let radius = 5
-  let fn = fn1
+  let fn = fn2
   let graph = color white $ Line $ map (\x -> (x, sample fn x)) [-100, -99.9 .. 100]
   let samplePos = let x = fst $ cursor w in (x, sample fn x)
   let picker = uncurry translate samplePos $ color white (circle radius) <> color green (circleSolid 0.2)
