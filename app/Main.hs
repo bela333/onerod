@@ -16,9 +16,6 @@ viewportToWorld w p =
         ((snd p / worldScale) -)
         (offset w)
 
--- worldToViewport :: World -> (Float, Float) -> (Float, Float)
--- worldToViewport = _
-
 cursor :: World -> (Float, Float)
 cursor w = viewportToWorld w $ mouse w
 
@@ -32,25 +29,29 @@ mkState = State{}
 onLeftClick :: World -> IO State
 onLeftClick = return . state
 
+fn1 ::
+  ( (Linear, Float, Linear)
+  , Float
+  , (Linear, Float, Linear)
+  )
+fn1 =
+  let angle = 60 * (pi / 180)
+   in let height = 15
+       in let halfWidth = height * tan (angle / 2)
+           in let p1 = Linear 0 0
+               in let p2 = Linear (tan (pi / 2 - (angle / 2))) (-(tan (pi / 2 - (angle / 2)) * 3))
+                   in let p3 = Linear (-(tan (pi / 2 - (angle / 2)))) (tan (pi / 2 - (angle / 2)) * (3 + halfWidth) + (-(tan (pi / 2 - (angle / 2)) * 3)) - (-(tan (pi / 2 - (angle / 2)))) * (3 + halfWidth))
+                       in let p4 = Linear 0 0
+                           in ((p1, 3 :: Float, p2), 3 + halfWidth, (p3, 3 + 2 * halfWidth, p4))
+
 renderApplication :: World -> IO Picture
 renderApplication w = do
   let radius = 5
-
-  let angle = 60 * (pi / 180)
-  let height = 15
-
-  let halfWidth = height * tan (angle / 2)
-
-  let p1 = Linear 0 0
-  let p2 = Linear (tan (pi / 2 - (angle / 2))) (-(tan (pi / 2 - (angle / 2)) * 3))
-  let p3 = Linear (-(tan (pi / 2 - (angle / 2)))) (tan (pi / 2 - (angle / 2)) * (3 + halfWidth) + (-(tan (pi / 2 - (angle / 2)) * 3)) - (-(tan (pi / 2 - (angle / 2)))) * (3 + halfWidth))
-  let p4 = Linear 0 0
-  let fn = ((p1, 3 :: Float, p2), 3 + halfWidth, (p3, 3 + 2 * halfWidth, p4))
-  let graph = color white $ Line $ map (\x -> (x, sample fn x)) [-100 .. 100]
-  -- let samplePos = sampler st
-  let samplePos = let x = fst $ cursor w in Just (x, sample fn x)
-  let picker = maybe blank (\p -> uncurry translate p $ color white (circle radius) <> color green (circleSolid 0.2)) samplePos
-  let intersections = maybe blank (\p -> color red $ pictures [translate intersection (sample fn intersection) $ circleSolid 0.3 | intersection <- intersect p radius fn, intersection <= fst p]) samplePos
+  let fn = fn1
+  let graph = color white $ Line $ map (\x -> (x, sample fn x)) [-100, -99.9 .. 100]
+  let samplePos = let x = fst $ cursor w in (x, sample fn x)
+  let picker = uncurry translate samplePos $ color white (circle radius) <> color green (circleSolid 0.2)
+  let intersections = color red $ pictures [translate intersection (sample fn intersection) $ circleSolid 0.3 | intersection <- intersect samplePos radius fn, intersection <= fst samplePos]
   return $ picker <> graph <> intersections
 
 -- Application area end
@@ -64,8 +65,8 @@ handleInput :: Event -> World -> IO World
 handleInput (EventKey (MouseButton LeftButton) Down _ _) w = onLeftClick w <&> \st -> w{state = st}
 handleInput (EventKey (MouseButton RightButton) Down _ _) w = return w{dragging = True}
 handleInput (EventKey (MouseButton RightButton) Up _ _) w = return w{dragging = False}
-handleInput (EventKey (MouseButton WheelUp) Down _ _) w = return w{worldDistance = max (worldDistance w - 0.05) 0.05}
-handleInput (EventKey (MouseButton WheelDown) Down _ _) w = return w{worldDistance = worldDistance w + 0.05}
+handleInput (EventKey (MouseButton WheelUp) Down _ _) w = return w{worldDistance = max (worldDistance w - 0.02) 0.02}
+handleInput (EventKey (MouseButton WheelDown) Down _ _) w = return w{worldDistance = worldDistance w + 0.02}
 handleInput (EventMotion (mouseX, mouseY)) w = do
   let worldScale = 1 / worldDistance w
   let (mx, my) = bimap ((/ (worldScale * 2)) . (mouseX -)) ((/ (worldScale * 2)) . (mouseY -)) (prevMouse w)
