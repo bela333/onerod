@@ -5,7 +5,6 @@ import Data.Functor
 import Graphable
 import Graphics.Gloss.Interface.IO.Interact
 import Linear
-import Piecewise
 
 data World = World {mouse :: (Float, Float), dragging :: Bool, offset :: (Float, Float), prevMouse :: (Float, Float), state :: State, worldDistance :: Float}
 
@@ -46,11 +45,11 @@ renderApplication w = do
   let p2 = Linear (tan (pi / 2 - (angle / 2))) (-(tan (pi / 2 - (angle / 2)) * 3))
   let p3 = Linear (-(tan (pi / 2 - (angle / 2)))) (tan (pi / 2 - (angle / 2)) * (3 + halfWidth) + (-(tan (pi / 2 - (angle / 2)) * 3)) - (-(tan (pi / 2 - (angle / 2)))) * (3 + halfWidth))
   let p4 = Linear 0 0
-  let fn = addPiece p1 3 $ addPiece p2 (3 + halfWidth) $ addPiece p3 (3 + 2 * halfWidth) $ EndPiece p4
+  let fn = ((p1, 3 :: Float, p2), 3 + halfWidth, (p3, 3 + 2 * halfWidth, p4))
   let graph = color white $ Line $ map (\x -> (x, sample fn x)) [-100 .. 100]
   -- let samplePos = sampler st
   let samplePos = let x = fst $ cursor w in Just (x, sample fn x)
-  let picker = maybe blank (\p -> uncurry translate p $ color white (circle radius) <> color blue (circleSolid 0.2)) samplePos
+  let picker = maybe blank (\p -> uncurry translate p $ color white (circle radius) <> color green (circleSolid 0.2)) samplePos
   let intersections = maybe blank (\p -> color red $ pictures [translate intersection (sample fn intersection) $ circleSolid 0.3 | intersection <- intersect p radius fn, intersection <= fst p]) samplePos
   return $ picker <> graph <> intersections
 
